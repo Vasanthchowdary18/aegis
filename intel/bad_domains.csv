@@ -1,0 +1,3 @@
+indicator,source,category,confidence
+telemetry-cdn-sync.net,OTX-pulse-sim,exfiltration_endpoint,85
+update-msft-cdn.com,URLhaus-sim,malware_distribution,90

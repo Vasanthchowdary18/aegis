@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}Data sources{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Data sources</h1>
+  <p>Log collectors, their health, and manual ingestion. Upload real logs here instead of using the command line.</p></div></div>
+
+<div class="grid g-1-1">
+  {% for sid, (label, fname, desc) in sources.items() %}{% set st = stats.get(sid) %}
+  <div class="card"><div class="card-b">
+    <div style="display:flex;align-items:center;gap:10px">
+      <h3 style="margin:0">{{ label }}</h3>
+      {% if st %}<span class="status closed" style="margin-left:auto">Receiving</span>{% else %}<span class="status" style="margin-left:auto">No data</span>{% endif %}</div>
+    <div class="muted" style="font-size:12.5px;margin-top:2px">{{ desc }}</div>
+    <dl class="kv mt">
+      <dt>Events</dt><dd class="num"><b>{{ "{:,}".format(st.n) if st else 0 }}</b></dd>
+      <dt>Hosts</dt><dd>{{ st.hosts if st else 0 }}</dd>
+      <dt>Time range</dt><dd class="mono">{{ ui.ago(st.first) if st }} → {{ ui.ago(st.last) if st }}</dd>
+      <dt>File</dt><dd class="mono dim">data/logs/{{ fname }} · {{ (files[sid] / 1024)|round(1) }} KB</dd>
+    </dl>
+    <a class="btn sm mt" href="{{ url_for('hunt', source=sid) }}">{{ ui.icon('search') }}Browse events</a>
+  </div></div>{% endfor %}
+</div>
+
+<div class="grid g-1-1 mt">
+  <div class="card">
+    <div class="card-h"><h2>Upload logs</h2><span class="sub">validated line by line, then detections rerun</span></div>
+    <form class="card-b" method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" data-busy="Importing…">
+      {{ ui.csrf() }}
+      <label class="f" for="src">Log type</label>
+      <select id="src" name="source" style="width:100%">{% for sid, (label, fname, desc) in sources.items() %}<option value="{{ sid }}">{{ label }} ({{ fname }})</option>{% endfor %}</select>
+      <div class="drop mt"><input type="file" name="file" required accept=".log,.txt,.json,.jsonl"><div class="dim" style="font-size:12px;margin-top:6px">Max 20 MB. Lines that do not parse are skipped and counted.</div></div>
+      <div style="display:flex;gap:16px;margin-top:10px;font-size:12.5px">
+        <label><input type="radio" name="mode" value="append" checked> Append to existing data</label>
+        <label><input type="radio" name="mode" value="replace"> Replace this source</label></div>
+      <button class="btn primary mt">{{ ui.icon('upload') }}Import and run detections</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Pipeline runs</h2><span class="sub">ingest → detect → correlate → UEBA → enrich → score → cases → SOAR</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Started</th><th>Events</th><th>Alerts</th><th>Cases</th><th>Actions</th><th>Duration</th></tr></thead>
+      <tbody>{% for r in runs %}<tr><td class="mono muted">{{ ui.ago(r.ts) }}</td><td class="num">{{ "{:,}".format(r.events) }}</td>
+        <td class="num">{{ r.alerts }}</td><td class="num">{{ r.cases }}</td><td class="num">{{ r.actions }}</td><td class="num">{{ r.seconds }}s</td></tr>
+      {% else %}<tr><td colspan="6" class="empty">No runs recorded yet. Click Run detections.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+title: Probe for Sensitive Configuration Files
+id: 7a1e0c11-a001-4e01-9f00-000000000005
+status: stable
+description: Detects requests for secrets-bearing files that should never be web-reachable (.env, .git, backups).
+author: AegisSOC
+logsource:
+  product: webserver
+  category: access
+detection:
+  selection:
+    url_path|endswith:
+      - "/.env"
+      - "/.git/config"
+      - "/wp-config.php"
+      - "/config.php.bak"
+      - "/.aws/credentials"
+      - "/server-status"
+  condition: selection
+falsepositives:
+  - Internal scanners
+level: medium
+tags:
+  - attack.reconnaissance
+  - attack.t1595.002

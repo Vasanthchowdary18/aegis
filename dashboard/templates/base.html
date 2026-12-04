@@ -1,0 +1,62 @@
+{% import "_ui.html" as ui %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%23338ced'/%3E%3C/svg%3E">
+<title>{% block title %}Console{% endblock %} · AegisSOC</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z" fill="#338ced"/><path d="m11 16 3.5 3.5L21 13" stroke="#04121f" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>AEGIS<span>SOC</span></b><small>Security Operations Console</small></div>
+    </div>
+    <nav class="nav">
+      {% set ep = request.endpoint %}
+      <div class="group">Monitor</div>
+      <a href="{{ url_for('index') }}" class="{{ 'active' if ep == 'index' }}">{{ ui.icon('overview') }}Overview</a>
+      <a href="{{ url_for('cases') }}" class="{{ 'active' if ep in ('cases', 'case') }}">{{ ui.icon('cases') }}Cases
+        {% if nav.open_cases %}<span class="badge {{ 'hot' if nav.p1_open }}">{{ nav.open_cases }}</span>{% endif %}</a>
+      <a href="{{ url_for('alerts') }}" class="{{ 'active' if ep == 'alerts' }}">{{ ui.icon('alerts') }}Alerts<span class="badge">{{ nav.alerts }}</span></a>
+      <div class="group">Investigate</div>
+      <a href="{{ url_for('hunt') }}" class="{{ 'active' if ep == 'hunt' }}">{{ ui.icon('hunt') }}Threat hunt</a>
+      <a href="{{ url_for('assets') }}" class="{{ 'active' if ep == 'assets' }}">{{ ui.icon('assets') }}Assets</a>
+      <div class="group">Engineer</div>
+      <a href="{{ url_for('detections') }}" class="{{ 'active' if ep in ('detections', 'rule') }}">{{ ui.icon('detections') }}Detections</a>
+      <a href="{{ url_for('coverage') }}" class="{{ 'active' if ep == 'coverage' }}">{{ ui.icon('coverage') }}ATT&amp;CK coverage</a>
+      <a href="{{ url_for('response') }}" class="{{ 'active' if ep == 'response' }}">{{ ui.icon('response') }}Response &amp; SOAR</a>
+      <a href="{{ url_for('sources') }}" class="{{ 'active' if ep == 'sources' }}">{{ ui.icon('sources') }}Data sources</a>
+    </nav>
+    <div class="side-foot">
+      <div><span class="dot"></span>Pipeline healthy</div>
+      <div style="margin-top:4px">SOAR mode: <b style="color:var(--text-2)">{{ 'LIVE' if nav.soar_live else 'Dry-run' }}</b></div>
+      <div style="margin-top:4px"><a href="{{ url_for('api_cases') }}" class="dim">REST API</a> · v1.0</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <form class="search" action="{{ url_for('hunt') }}">
+        {{ ui.icon('search') }}
+        <input id="global-search" name="q" placeholder="Search events: IP, user, host, process, URL…  (press /)" value="{{ request.args.get('q', '') if ep == 'hunt' }}" autocomplete="off">
+      </form>
+      <div class="top-meta">
+        {% if nav.last_run %}<span title="Last detection run">Last run {{ nav.last_run.ts.replace('T', ' ')[:16] }} · {{ nav.last_run.seconds }}s</span>{% endif %}
+        <form method="post" action="{{ url_for('rerun') }}" data-busy="Running…" data-confirm="Re-ingest all logs and rerun every detection? Case notes and statuses will be rebuilt.">
+          {{ ui.csrf() }}<input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn primary sm" type="submit">{{ ui.icon('play') }}Run detections</button>
+        </form>
+        <span class="avatar" title="Signed in as {{ nav.analyst }}">{{ nav.analyst[:2]|upper }}</span>
+      </div>
+    </header>
+    <main class="content">
+      {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}
+        <div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+      {% block body %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>

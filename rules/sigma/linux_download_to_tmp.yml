@@ -1,0 +1,25 @@
+title: Tool Download into World-Writable Directory
+id: 7a1e0c11-a001-4e01-9f00-000000000008
+status: stable
+description: curl/wget writing into /tmp or /dev/shm is a common way to stage payloads after initial access.
+author: AegisSOC
+logsource:
+  product: linux
+  service: sudo
+detection:
+  selection_tool:
+    command_line|contains:
+      - "curl "
+      - "wget "
+  selection_path:
+    command_line|contains:
+      - "/tmp/"
+      - "/dev/shm/"
+      - "/var/tmp/"
+  condition: selection_tool and selection_path
+falsepositives:
+  - Install scripts that legitimately use /tmp
+level: high
+tags:
+  - attack.command_and_control
+  - attack.t1105

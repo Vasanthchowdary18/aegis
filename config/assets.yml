@@ -1,0 +1,8 @@
+# Asset inventory - criticality 3 = crown jewel, 2 = important, 1 = standard
+assets:
+  DC01:        {criticality: 3, owner: IT-Infra, role: Domain Controller}
+  ai-gw01:     {criticality: 3, owner: AI-Platform, role: AI agent gateway / MCP host}
+  WS-FIN-07:   {criticality: 2, owner: Finance, role: Finance workstation}
+  bastion01:   {criticality: 2, owner: DevOps, role: SSH jump host}
+  web01:       {criticality: 2, owner: AppSec, role: Customer portal}
+  WS-HR-02:    {criticality: 1, owner: HR, role: Workstation}

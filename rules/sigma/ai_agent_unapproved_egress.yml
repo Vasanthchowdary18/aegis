@@ -1,0 +1,30 @@
+title: AI Agent Sent Data to Non-Approved Domain
+id: 7a1e0c11-a001-4e01-9f00-000000000020
+status: experimental
+description: An agent's outbound HTTP/webhook tool targeted a domain outside the approved egress allow-list.
+author: AegisSOC
+logsource:
+  product: ai_agent
+  category: tool_call
+detection:
+  selection:
+    action: tool_call
+    tool:
+      - http_post
+      - http_request
+      - webhook
+      - send_email
+  filter_approved:
+    dest_domain|endswith:
+      - corp.internal
+      - slack.com
+      - atlassian.net
+      - office365.com
+  condition: selection and not filter_approved
+falsepositives:
+  - New SaaS integration not yet added to the allow-list
+level: high
+tags:
+  - attack.exfiltration
+  - attack.t1567
+  - atlas.aml.t0053

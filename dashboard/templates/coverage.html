@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}ATT&CK coverage{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>ATT&amp;CK &amp; ATLAS coverage</h1>
+  <p>Techniques this platform can detect, by tactic in kill-chain order. Red cells fired in the current run.</p></div>
+  <div class="actions"><span class="chip">{{ covered }} techniques covered</span><span class="chip">{{ fired_n }} fired</span>
+    <a class="btn sm" href="https://mitre-attack.github.io/attack-navigator/" target="_blank" rel="noopener">Open ATT&amp;CK Navigator ↗</a></div>
+</div>
+<div class="card"><div class="card-b">
+  <div class="matrix">{% for tactic, techs in matrix.items() %}
+    <div class="col"><h4><span>{{ tactic }}</span><span>{{ techs|length }}</span></h4>
+      {% for t in techs %}<div class="cell {{ 'fired' if fired[t] }} {{ 'atlas' if t.startswith('AML') }}">
+        <div class="id">{{ t }}</div><div>{{ TECH.get(t, ('Unmapped',))[0] }}</div>
+        {% if fired[t] %}<div class="hits">{{ fired[t] }} alert{{ 's' if fired[t] != 1 }}</div>{% else %}<div class="dim">no hits</div>{% endif %}
+      </div>{% endfor %}
+    </div>{% endfor %}
+  </div>
+  <p class="muted" style="margin:12px 0 0;font-size:12px">The Navigator layer for this run is written to <code>data/out/attack_navigator_layer.json</code>. Load it in ATT&amp;CK Navigator to see the same heat map on the full enterprise matrix.</p>
+</div></div>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}{{ ui.case_id(c.id) }}{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="{{ url_for('cases') }}">Cases</a> / {{ ui.case_id(c.id) }}</div>
+
+<div class="card"><div class="card-b case-head">
+  <div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{{ ui.pri(c.priority) }} {{ ui.status(c.status) }}
+      <span class="mono dim">{{ ui.case_id(c.id) }}</span></div>
+    <h1 style="margin-top:10px">{{ c.title }}</h1>
+    <div class="meta">
+      <span>Window <b class="mono">{{ c.first_seen.replace('T',' ') }} → {{ c.last_seen[11:19] }}</b></span>
+      <span>Alerts <b>{{ c.alert_count }}</b></span>
+      <span>Owner <b>{{ c.assignee or 'Unassigned' }}</b></span>
+      <span>Updated <b>{{ ui.ago(c.updated) }}</b></span>
+    </div>
+    <div style="margin-top:12px">{% for k, vs in c.entities.items() %}{% for v in vs[:4] %}
+      <span class="ent"><b>{{ k.replace('_', ' ') }}</b><a href="{{ url_for('hunt', q=v) }}" title="Hunt for {{ v }}">{{ v }}</a></span>{% endfor %}{% endfor %}</div>
+  </div>
+  <div class="risk">{{ gauge }}<div class="lbl">Risk score</div></div>
+</div></div>
+
+<div class="grid g-2-1 mt">
+  <div class="card" data-tabs>
+    <div class="tabs">
+      <button data-tab="overview">Overview</button>
+      <button data-tab="timeline">Timeline <span class="badge">{{ c.alerts|length }}</span></button>
+      <button data-tab="iocs">IOCs &amp; entities</button>
+      <button data-tab="response">Response <span class="badge">{{ c.actions|length }}</span></button>
+      <button data-tab="report">Report</button>
+      <button data-tab="activity">Activity <span class="badge">{{ activity|length }}</span></button>
+    </div>
+
+    <section class="tab card-b" id="tab-overview">
+      <h3>Attack progression</h3>
+      <div class="chain">{% for t, n in chain %}<div class="step {{ 'on' if n else 'off' }}"><div class="n">{{ t }}</div><div class="c">{{ n }}</div></div>{% endfor %}</div>
+      <div class="grid g-1-1 mt">
+        <div><h3>Techniques observed</h3>
+          <table><tbody>{% for t in c.techniques %}<tr><td style="width:120px">{{ ui.tech(t, TECH) }}</td>
+            <td>{{ TECH.get(t, ('Unmapped',''))[0] }}<span class="sub">{{ TECH.get(t, ('',''))[1] }}</span></td></tr>{% endfor %}</tbody></table></div>
+        <div><h3>Detection layers</h3>
+          <div class="bars">{% for lid in ['sigma','correlation','ueba'] %}{% set n = layer_counts.get(lid, 0) %}
+            <div class="row">{{ ui.layer(lid) }}<span class="num muted">{{ n }}</span>
+              <div class="track"><div class="fill" style="width:{{ (n / c.alerts|length * 100)|round }}%;background:var(--{{ lid }})"></div></div></div>{% endfor %}</div>
+          <h3 class="mt">Threat intel matches</h3>
+          {% for typ, ind, cat, src in iocs %}<div style="margin-bottom:4px"><span class="tag ioc">{{ ind }}</span> <span class="muted">{{ cat }} · {{ src }}</span></div>
+          {% else %}<div class="muted">No IOC feed matches.</div>{% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-timeline">
+      <div class="timeline">{% for a in c.alerts %}
+        <details class="tl"><summary>
+          <span class="dot {{ a.layer }}"></span><span class="time">{{ a.ts[11:19] }}</span>
+          <span class="ttl">{{ a.title }}</span>{{ ui.pri(a.priority) }}</summary>
+          <div class="body">
+            <div class="muted">{{ a.description }}</div>
+            <dl class="kv mt">
+              <dt>Layer</dt><dd>{{ ui.layer(a.layer) }} · <span class="mono dim">{{ a.rule_id }}</span></dd>
+              <dt>Severity / risk</dt><dd>{{ ui.sev(a.severity) }} · risk {{ a.risk }}</dd>
+              <dt>Techniques</dt><dd>{% for t in a.techniques %}{{ ui.tech(t, TECH) }}{% endfor %}</dd>
+              <dt>Entities</dt><dd>{% for k, v in a.entities.items() %}<span class="tag">{{ k }}={{ v }}</span>{% endfor %}</dd>
+              {% if a.intel %}<dt>Threat intel</dt><dd>{% for i in a.intel %}<span class="tag ioc">{{ i.indicator }} · {{ i.category }}</span>{% endfor %}</dd>{% endif %}
+              {% if a.false_positives %}<dt>Known false positives</dt><dd class="muted">{{ a.false_positives|join('; ') }}</dd>{% endif %}
+            </dl>
+            {% if a.evidence_raw %}<pre class="raw">{{ a.evidence_raw|join('\n') }}</pre>{% endif %}
+          </div>
+        </details>{% endfor %}
+      </div>
+    </section>
+
+    <section class="tab card-b" id="tab-iocs">
+      <h3>Indicators of compromise</h3>
+      <table><thead><tr><th>Type</th><th>Indicator</th><th>Category</th><th>Source</th><th></th></tr></thead>
+        <tbody>{% for typ, ind, cat, src in iocs %}<tr><td>{{ typ }}</td><td class="mono">{{ ind }}</td><td>{{ cat }}</td><td class="muted">{{ src }}</td>
+          <td class="right"><a class="btn sm" href="{{ url_for('hunt', q=ind) }}">Hunt</a></td></tr>
+        {% else %}<tr><td colspan="5" class="empty">No threat-intel matches for this case.</td></tr>{% endfor %}</tbody></table>
+      <h3 class="mt">All entities</h3>
+      <table><thead><tr><th>Type</th><th>Values</th></tr></thead>
+        <tbody>{% for k, vs in c.entities.items() %}<tr><td class="muted">{{ k }}</td>
+          <td>{% for v in vs %}<a class="tag" href="{{ url_for('hunt', q=v) }}">{{ v }}</a>{% endfor %}</td></tr>{% endfor %}</tbody></table>
+    </section>
+
+    <section class="tab card-b" id="tab-response">
+      {% for x in c.actions %}
+        <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="display:flex;gap:10px;align-items:center"><b>{{ x.action.replace('_', ' ')|capitalize }}</b>
+            <span class="tag">{{ x.target }}</span><span class="chip {{ 'warn' if x.mode == 'live' }}">{{ x.mode }}</span>
+            <span class="dim" style="margin-left:auto">{{ x.playbook }} · {{ ui.ago(x.time) }}</span></div>
+          <pre class="raw">{{ x.command }}</pre>
+        </div>
+      {% else %}<div class="empty">No automated actions. This case is below every playbook threshold, so it waits for an analyst.</div>{% endfor %}
+    </section>
+
+    <section class="tab card-b" id="tab-report">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+        <a class="btn sm" href="{{ url_for('case_report_md', cid=c.id) }}">{{ ui.icon('download') }}Download .md</a></div>
+      <div class="md">{{ report_html|safe }}</div>
+    </section>
+
+    <section class="tab card-b" id="tab-activity">
+      <ul class="activity">{% for x in activity %}
+        <li><span class="ic {{ x.actor }}">{{ x.actor[:2]|upper }}</span>
+          <div><b>{{ x.actor }}</b> <span class="muted">{{ {'status':'changed status','assign':'changed owner','note':'added a note','response':'ran a response action'}.get(x.kind, x.kind) }}</span>
+            <div>{{ x.text }}</div><div class="when">{{ ui.ago(x.ts) }}</div></div></li>
+      {% else %}<li><span></span><div class="muted">No activity yet.</div></li>{% endfor %}</ul>
+    </section>
+  </div>
+
+  <div class="grid" style="align-content:start">
+    <div class="card">
+      <div class="card-h"><h2>Triage</h2></div>
+      <form class="card-b" method="post" action="{{ url_for('case_update', cid=c.id) }}">
+        {{ ui.csrf() }}<input type="hidden" name="tab" value="activity">
+        <label class="f" for="status">Status</label>
+        <select id="status" name="status" style="width:100%">{% for s in statuses %}<option {{ 'selected' if s == c.status }}>{{ s }}</option>{% endfor %}</select>
+        <label class="f" for="assignee" style="margin-top:10px">Owner</label>
+        <select id="assignee" name="assignee" style="width:100%">{% for t in team %}<option value="{{ t }}" {{ 'selected' if t == c.assignee }}>{{ t or 'Unassigned' }}{{ ' (you)' if t == analyst }}</option>{% endfor %}</select>
+        <label class="f" for="note" style="margin-top:10px">Triage note</label>
+        <textarea id="note" name="note" rows="4" placeholder="What you checked, your verdict, the next step"></textarea>
+        <button class="btn primary" style="margin-top:10px;width:100%;justify-content:center">Save changes</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Analyst playbook</h2></div>
+      <div class="card-b muted" style="font-size:12.5px">
+        <ol style="padding-left:18px;margin:0;display:grid;gap:6px">
+          <li>Confirm the earliest alert and the source IP's reputation.</li>
+          <li>Pivot on each entity in <a href="{{ url_for('hunt') }}">Threat hunt</a>.</li>
+          <li>Check for a successful login and what ran after it.</li>
+          <li>Verify containment actions in the Response tab.</li>
+          <li>Record the verdict, then close or escalate to L2.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

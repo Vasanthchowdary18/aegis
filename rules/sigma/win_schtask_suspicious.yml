@@ -1,0 +1,23 @@
+title: Scheduled Task Running Binary from User-Writable Path
+id: 7a1e0c11-a001-4e01-9f00-000000000014
+status: stable
+description: Security event 4698 where the task action points to Public, Temp or AppData folders.
+author: AegisSOC
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: "4698"
+    TaskContent|contains:
+      - \Users\Public\
+      - \AppData\
+      - \Temp\
+      - \ProgramData\
+  condition: selection
+falsepositives:
+  - Per-user software updaters installed in AppData
+level: high
+tags:
+  - attack.persistence
+  - attack.t1053.005

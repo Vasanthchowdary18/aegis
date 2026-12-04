@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+*.pyc
+.pytest_cache/
+data/aegis.db
+data/out/soar_audit.log

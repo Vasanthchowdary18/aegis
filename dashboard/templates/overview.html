@@ -1,0 +1,89 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}Overview{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>Security overview</h1><p>Detections for {{ day }} · {{ "{:,}".format(kpi.events) }} events from {{ kpi.sources }} sources</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('cases') }}">{{ ui.icon('cases') }}Open case queue</a></div>
+</div>
+
+<div class="grid g-kpi">
+  <div class="card kpi {{ 'alert' if kpi.p1 }}"><div class="l">Open cases</div><div class="v">{{ kpi.open }}</div>
+    <div class="d">{{ kpi.p1 }} P1 · {{ kpi.contained }} contained</div></div>
+  <div class="card kpi"><div class="l">Alerts</div><div class="v">{{ kpi.alerts }}</div><div class="d">across 3 detection layers</div></div>
+  <div class="card kpi"><div class="l">Noise reduction</div><div class="v">{{ kpi.noise }}%</div>
+    <div class="d">{{ kpi.alerts }} alerts → {{ kpi.cases }} cases</div></div>
+  <div class="card kpi"><div class="l">Events ingested</div><div class="v">{{ "{:,}".format(kpi.events) }}</div><div class="d">{{ kpi.sources }} log sources</div></div>
+  <div class="card kpi"><div class="l">Active detections</div><div class="v">{{ kpi.rules }}</div><div class="d">Sigma + correlation + UEBA</div></div>
+  <div class="card kpi"><div class="l">Response actions</div><div class="v">{{ kpi.actions }}</div><div class="d">automated by SOAR</div></div>
+</div>
+
+<div class="grid g-2-1 mt">
+  <div class="card">
+    <div class="card-h"><h2>Alerts per hour</h2><span class="sub">by detection layer</span>
+      <div class="tools legend">{% for lid, name, color in layers %}<span><i style="background:var({{color}})"></i>{{ name }}</span>{% endfor %}</div></div>
+    <div class="card-b">{{ alert_chart }}</div>
+    <div class="card-h" style="border-top:1px solid var(--line)"><h2>Event volume per hour</h2><span class="sub">all sources</span></div>
+    <div class="card-b">{{ event_chart }}</div>
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="card">
+      <div class="card-h"><h2>Alert severity</h2></div>
+      <div class="card-b donut-wrap">{{ sev_donut }}
+        <div class="donut-legend">{% for label, color, v in sev_items %}
+          <div><i style="width:10px;height:10px;border-radius:2px;background:var({{color}})"></i>{{ label }}<b>{{ v }}</b></div>{% endfor %}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Telemetry by source</h2></div>
+      <div class="card-b bars">{% set mx = (sources.values()|list + [1])|max %}
+        {% for sid, (label, f, d) in SOURCES.items() %}{% set n = sources.get(sid, 0) %}
+        <div class="row"><span>{{ label }}</span><span class="num muted">{{ "{:,}".format(n) }}</span>
+          <div class="track"><div class="fill" style="width:{{ (n / mx * 100)|round }}%"></div></div></div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-h"><h2>Kill chain</h2><span class="sub">alerts per ATT&amp;CK tactic, in attack order</span></div>
+  <div class="card-b"><div class="chain">{% for t, n in chain %}
+    <div class="step {{ 'on' if n else 'off' }}"><div class="n">{{ t }}</div><div class="c">{{ n }}</div></div>{% endfor %}</div></div>
+</div>
+
+<div class="grid g-2-1 mt">
+  <div class="card">
+    <div class="card-h"><h2>Needs attention</h2><span class="sub">open cases by priority</span>
+      <div class="tools"><a href="{{ url_for('cases') }}" class="btn sm">View all</a></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Priority</th><th>Case</th><th>Risk</th><th>Alerts</th><th>Status</th><th>Owner</th></tr></thead>
+      <tbody>{% for c in queue %}
+        <tr class="clickable" data-href="{{ url_for('case', cid=c.id) }}">
+          <td>{{ ui.pri(c.priority) }}</td>
+          <td class="title"><a href="{{ url_for('case', cid=c.id) }}">{{ ui.case_id(c.id) }}</a> {{ c.title }}
+            <span class="sub">{{ c.first_seen[5:16].replace('T',' ') }} → {{ c.last_seen[11:16] }}</span></td>
+          <td class="num">{{ c.risk }}</td><td class="num">{{ c.alert_count }}</td>
+          <td>{{ ui.status(c.status) }}</td><td class="muted">{{ c.assignee or 'Unassigned' }}</td></tr>
+      {% else %}<tr><td colspan="6" class="empty">No open cases. Queue is clear.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Top source IPs</h2><span class="sub">by highest risk</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>IP</th><th>Alerts</th><th>Risk</th></tr></thead>
+      <tbody>{% for ip, d in top_ips %}
+        <tr><td><a href="{{ url_for('hunt', q=ip) }}" class="mono">{{ ip }}</a>
+          <span class="sub">{% if d.intel %}<span class="tag ioc">{{ d.intel }}</span>{% endif %}{{ 'internal' if is_internal(ip) else 'external' }}</span></td>
+          <td class="num">{{ d.alerts }}</td><td class="num">{{ d.risk }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-h"><h2>Top techniques</h2><span class="sub">MITRE ATT&amp;CK and ATLAS</span>
+    <div class="tools"><a href="{{ url_for('coverage') }}" class="btn sm">Coverage map</a></div></div>
+  <div class="card-b bars" style="columns:2;column-gap:32px">{% set mx = (techs|map(attribute=1)|list + [1])|max %}
+    {% for t, n in techs %}<div class="row" style="break-inside:avoid">
+      <span>{{ ui.tech(t, TECH) }} {{ TECH.get(t, ('?',))[0] }}</span><span class="num muted">{{ n }}</span>
+      <div class="track"><div class="fill" style="width:{{ (n / mx * 100)|round }}%;background:var({{ '--atlas' if t.startswith('AML') else '--sigma' }})"></div></div></div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

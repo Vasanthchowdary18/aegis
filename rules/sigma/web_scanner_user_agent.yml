@@ -1,0 +1,27 @@
+title: Offensive Security Scanner User-Agent
+id: 7a1e0c11-a001-4e01-9f00-000000000004
+status: stable
+description: Detects HTTP requests from well-known vulnerability scanners and exploitation tools.
+author: AegisSOC
+logsource:
+  product: webserver
+  category: access
+detection:
+  selection:
+    user_agent|contains:
+      - sqlmap
+      - nikto
+      - nessus
+      - nmap
+      - gobuster
+      - dirbuster
+      - wpscan
+      - nuclei
+      - masscan
+  condition: selection
+falsepositives:
+  - Authorized internal vulnerability scans (tune with an allow-list of scanner IPs)
+level: medium
+tags:
+  - attack.reconnaissance
+  - attack.t1595.002

@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}Detections{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Detection library</h1>
+  <p>{{ rules|length }} Sigma rules (portable YAML in <code>rules/sigma/</code>) and {{ behaviour|length }} stateful behaviour detections.</p></div></div>
+
+<div class="card">
+  <div class="card-h"><h2>Sigma rules</h2><span class="sub">single-event signatures · convert to Splunk/Elastic with sigma-cli</span>
+    <div class="tools"><input data-filter="#rule-table" placeholder="Filter rules…" style="width:220px"></div></div>
+  <div class="table-wrap"><table id="rule-table">
+    <thead><tr><th data-sort="text">Rule</th><th data-sort="text">Log source</th><th data-sort="text">Severity</th><th>Techniques</th><th data-sort="num">Hits</th></tr></thead>
+    <tbody>{% for r in rules %}<tr class="clickable" data-href="{{ url_for('rule', rule_id=r.id) }}">
+      <td class="title"><a href="{{ url_for('rule', rule_id=r.id) }}">{{ r.title }}</a><span class="sub">{{ r.description[:120] }}{{ '…' if r.description|length > 120 }}</span></td>
+      <td class="muted">{{ sources.get(r.source, (r.source,))[0] }}</td>
+      <td data-v="{{ {'critical':0,'high':1,'medium':2,'low':3}.get(r.level, 4) }}">{{ ui.sev(r.level) }}</td>
+      <td>{% for t in r.techniques %}{{ ui.tech(t, TECH) }}{% endfor %}</td>
+      <td class="num" data-v="{{ hits[r.id] }}">{% if hits[r.id] %}<b>{{ hits[r.id] }}</b>{% else %}<span class="dim">0</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+<div class="card mt">
+  <div class="card-h"><h2>Behaviour detections</h2><span class="sub">correlation across many events and UEBA baselines · <code>aegis/correlate.py</code>, <code>aegis/ueba.py</code></span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Detection</th><th>Layer</th><th>Techniques</th><th>Hits</th></tr></thead>
+    <tbody>{% for rid, layer, name, desc, techs in behaviour %}<tr>
+      <td class="mono">{{ rid }}</td><td class="title">{{ name }}<span class="sub">{{ desc }}</span></td>
+      <td>{{ ui.layer(layer) }}</td><td>{% for t in techs %}{{ ui.tech(t, TECH) }}{% endfor %}</td>
+      <td class="num">{% if hits[rid] %}<b>{{ hits[rid] }}</b>{% else %}<span class="dim">0</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

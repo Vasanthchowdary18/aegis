@@ -1,0 +1,29 @@
+title: Hidden Encoded PowerShell Command
+id: 7a1e0c11-a001-4e01-9f00-000000000009
+status: stable
+description: Detects PowerShell launched with a Base64-encoded command, often combined with a hidden window and no profile.
+author: AegisSOC
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+      - \powershell.exe
+      - \pwsh.exe
+  selection_enc:
+    CommandLine|contains:
+      - " -enc "
+      - " -encodedcommand "
+      - " -ec "
+  filter_sccm:
+    ParentImage|endswith: \CcmExec.exe
+  condition: selection_img and selection_enc and not filter_sccm
+falsepositives:
+  - Some management agents (SCCM, Intune) use encoded commands
+level: high
+tags:
+  - attack.execution
+  - attack.defense_evasion
+  - attack.t1059.001
+  - attack.t1027

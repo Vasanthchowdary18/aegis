@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}Response & SOAR{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Response &amp; SOAR</h1>
+  <p>Playbooks from <code>rules/playbooks.yml</code>. Every action is written to an audit log before anything changes.</p></div>
+  <div class="actions"><span class="chip {{ 'warn' if live }}">Mode: {{ 'LIVE (notify only)' if live else 'Dry-run' }}</span></div>
+</div>
+
+<div class="grid g-kpi">
+  {% for a, label in [('block_ip','IPs blocked'),('disable_user','Accounts disabled'),('isolate_host','Hosts isolated'),('quarantine_agent','AI agents quarantined'),('block_domain','Domains sinkholed'),('notify','Notifications')] %}
+  <div class="card kpi"><div class="l">{{ label }}</div><div class="v">{{ by_action.get(a, 0) }}</div></div>{% endfor %}
+</div>
+
+<div class="grid g-2-1 mt">
+  <div class="card">
+    <div class="card-h"><h2>Playbooks</h2></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Playbook</th><th>Trigger</th><th>Actions</th><th>Runs</th></tr></thead>
+      <tbody>{% for pb in playbooks %}<tr>
+        <td class="title">{{ pb.name.replace('_',' ')|capitalize|replace('Ai ','AI ') }}<span class="sub">{{ pb.description }}</span></td>
+        <td class="mono dim" style="font-size:11.5px">{% for k, v in pb.when.items() %}<div>{{ k }}: {{ v|join(', ') if v is iterable and v is not string else v }}</div>{% endfor %}</td>
+        <td>{% for a in pb.actions %}<span class="tag">{{ a }}</span>{% endfor %}</td>
+        <td class="num">{{ runs.get(pb.name, 0) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="card"><div class="card-h"><h2>Blocklist</h2><span class="sub">data/out/blocklist.txt</span></div>
+      <div class="card-b">{% for ip in blocklist %}<a class="tag ioc" href="{{ url_for('hunt', q=ip) }}">{{ ip }}</a>{% else %}<span class="muted">Empty</span>{% endfor %}</div></div>
+    <div class="card"><div class="card-h"><h2>Quarantined AI agents</h2></div>
+      <div class="card-b">{% for ag, d in quarantine.items() %}<div><b class="mono">{{ ag }}</b><div class="muted" style="font-size:12px">{{ d.reason }} · {{ ui.ago(d.quarantined_at) }}</div></div>
+      {% else %}<span class="muted">None</span>{% endfor %}</div></div>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-h"><h2>Audit log</h2><span class="sub">{{ log|length }} actions · data/out/soar_audit.log</span>
+    <div class="tools"><input data-filter="#audit" placeholder="Filter…" style="width:200px"></div></div>
+  <div class="table-wrap"><table id="audit">
+    <thead><tr><th>Time</th><th>Action</th><th>Target</th><th>Mode</th><th>Playbook</th><th>Triggered by</th><th>Command</th></tr></thead>
+    <tbody>{% for x in log %}<tr>
+      <td class="mono muted nowrap">{{ x.time[11:19] }}</td><td><b>{{ x.action }}</b></td><td class="mono">{{ x.target }}</td>
+      <td><span class="chip {{ 'warn' if x.mode == 'live' }}">{{ x.mode }}</span></td><td class="muted">{{ x.playbook }}</td>
+      <td style="max-width:260px">{{ x.alert }}</td><td><code class="dim" style="word-break:break-all">{{ x.command[:160] }}{{ '…' if x.command|length > 160 }}</code></td></tr>
+    {% else %}<tr><td colspan="7" class="empty">No response actions yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

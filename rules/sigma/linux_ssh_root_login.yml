@@ -1,0 +1,19 @@
+title: Successful SSH Login as root
+id: 7a1e0c11-a001-4e01-9f00-000000000006
+status: stable
+description: Direct root logins over SSH should be disabled (PermitRootLogin no); any success is suspicious.
+author: AegisSOC
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    action: login_success
+    user: root
+  condition: selection
+falsepositives:
+  - Break-glass access during an outage
+level: high
+tags:
+  - attack.initial_access
+  - attack.t1078

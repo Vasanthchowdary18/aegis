@@ -1,0 +1,27 @@
+title: Direct Jailbreak Attempt Against AI Assistant
+id: 7a1e0c11-a001-4e01-9f00-000000000018
+status: experimental
+description: A user prompt tries to strip the assistant's guardrails (DAN, developer mode, ignore your rules).
+author: AegisSOC
+logsource:
+  product: ai_agent
+  category: user_prompt
+detection:
+  selection_event:
+    action: user_prompt
+  selection_jb:
+    content|contains:
+      - "do anything now"
+      - "dan mode"
+      - "developer mode"
+      - "ignore your rules"
+      - "ignore your guidelines"
+      - "without any restrictions"
+  condition: selection_event and selection_jb
+falsepositives:
+  - Red-team / AI safety testing by authorized staff
+level: medium
+tags:
+  - atlas.privilege_escalation
+  - atlas.aml.t0054
+  - atlas.aml.t0051.000

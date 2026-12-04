@@ -1,0 +1,5 @@
+indicator,source,category,confidence
+203.0.113.66,OTX-pulse-sim,brute_force_and_c2,90
+198.51.100.23,TorExitList-sim,tor_exit_node,80
+203.0.113.200,AbuseCH-sim,botnet_c2,85
+192.0.2.150,Spamhaus-DROP-sim,malicious_hosting,75

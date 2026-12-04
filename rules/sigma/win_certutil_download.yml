@@ -1,0 +1,21 @@
+title: Certutil Used to Download a File (LOLBin)
+id: 7a1e0c11-a001-4e01-9f00-000000000010
+status: stable
+description: certutil.exe -urlcache is a living-off-the-land technique for pulling payloads past allow-listing.
+author: AegisSOC
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: \certutil.exe
+    CommandLine|contains:
+      - urlcache
+      - verifyctl
+  condition: selection
+falsepositives:
+  - Very rare legitimate certificate troubleshooting
+level: high
+tags:
+  - attack.command_and_control
+  - attack.t1105

@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}Assets{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Assets</h1>
+  <p>Inventory from <code>config/assets.yml</code>. Criticality feeds the risk score, so an alert on a crown jewel ranks higher.</p></div></div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th data-sort="text">Host</th><th data-sort="text">Role</th><th data-sort="text">Owner</th><th data-sort="num">Criticality</th>
+    <th data-sort="num">Events</th><th data-sort="num">Alerts</th><th data-sort="text">Highest</th><th>Open cases</th><th data-sort="text">Last seen</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td class="title"><a href="{{ url_for('hunt', host=r.host) }}">{{ r.host }}</a></td>
+    <td class="{{ 'dim' if r.role == 'Not in inventory' }}">{{ r.role }}</td><td class="muted">{{ r.owner }}</td>
+    <td data-v="{{ r.crit }}">{% if r.crit %}<span class="pri {{ {3:'P1',2:'P2',1:'P4'}[r.crit] }}">{{ {3:'Crown jewel',2:'Important',1:'Standard'}[r.crit] }}</span>{% else %}<span class="dim">Unrated</span>{% endif %}</td>
+    <td class="num">{{ "{:,}".format(r.events) }}</td><td class="num">{{ r.alerts }}</td>
+    <td data-v="{{ r.top or 'P9' }}">{% if r.top %}{{ ui.pri(r.top) }}{% else %}<span class="dim">-</span>{% endif %}</td>
+    <td>{% for cid in r.open_cases %}<a class="tag" href="{{ url_for('case', cid=cid) }}">{{ ui.case_id(cid) }}</a>{% else %}<span class="dim">-</span>{% endfor %}</td>
+    <td class="mono muted nowrap">{{ ui.ago(r.last) }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

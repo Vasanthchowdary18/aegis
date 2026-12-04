@@ -1,0 +1,26 @@
+title: Path Traversal / Local File Inclusion Attempt
+id: 7a1e0c11-a001-4e01-9f00-000000000002
+status: stable
+description: Detects directory traversal sequences and requests for sensitive OS files through the web server.
+author: AegisSOC
+logsource:
+  product: webserver
+  category: access
+detection:
+  selection_traversal:
+    url|contains:
+      - "../"
+      - "..\\"
+  selection_files:
+    url|contains:
+      - "/etc/passwd"
+      - "/etc/shadow"
+      - "win.ini"
+      - "boot.ini"
+  condition: 1 of selection_*
+falsepositives:
+  - Badly written client applications using relative paths
+level: high
+tags:
+  - attack.initial_access
+  - attack.t1190

@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}Threat hunt{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Threat hunt</h1>
+  <p>Search all normalized events from {{ span.a[:10] if span.a }} to {{ span.b[:10] if span.b }}. Pivot from any IP, user or host in a case.</p></div></div>
+
+<div class="card">
+  <form class="card-b" method="get">
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px">
+      <div><label class="f" for="q">Search text</label><input id="q" name="q" value="{{ p.q }}" placeholder="IP, user, process, URL or any raw text" style="width:100%"></div>
+      <div><label class="f" for="source">Source</label><select id="source" name="source" style="width:100%"><option value="">All sources</option>
+        {% for sid, (label, f, d) in sources.items() %}<option value="{{ sid }}" {{ 'selected' if p.source == sid }}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label class="f" for="host">Host</label><select id="host" name="host" style="width:100%"><option value="">Any host</option>
+        {% for h in hosts %}<option {{ 'selected' if p.host == h }}>{{ h }}</option>{% endfor %}</select></div>
+      <div><label class="f" for="user">User</label><select id="user" name="user" style="width:100%"><option value="">Any user</option>
+        {% for u in users %}<option {{ 'selected' if p.user == u }}>{{ u }}</option>{% endfor %}</select></div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:flex-end;margin-top:10px;flex-wrap:wrap">
+      <div><label class="f" for="start">From</label><input id="start" type="datetime-local" name="start" value="{{ p.start }}"></div>
+      <div><label class="f" for="end">To</label><input id="end" type="datetime-local" name="end" value="{{ p.end }}"></div>
+      <button class="btn primary">{{ ui.icon('search') }}Hunt</button>
+      {% if searched %}<a class="btn" href="{{ url_for('hunt') }}">Reset</a>
+        <a class="btn" href="{{ url_for('hunt_csv', **p) }}" style="margin-left:auto">{{ ui.icon('download') }}Export CSV</a>{% endif %}
+    </div>
+    <div class="muted" style="margin-top:12px;font-size:12px">Saved hunts:
+      {% for label, q in examples %}<a class="tag" href="{{ url_for('hunt', q=q) }}" title="{{ q }}">{{ label }}</a>{% endfor %}</div>
+  </form>
+</div>
+
+{% if searched %}
+<div class="card mt">
+  <div class="card-h"><h2>{{ "{:,}".format(total) }} matching events</h2><span class="sub">{% if total > rows|length %}showing first {{ rows|length }} · export CSV for all{% endif %}</span></div>
+  <div class="card-b">{{ chart }}</div>
+  <div class="table-wrap" style="max-height:620px"><table>
+    <thead><tr><th data-sort="text">Time</th><th data-sort="text">Source</th><th data-sort="text">Host</th><th data-sort="text">User</th><th data-sort="text">Src IP</th><th data-sort="text">Action</th><th>Raw event</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td class="mono muted nowrap">{{ r.ts.replace('T',' ')[:19] }}</td><td>{{ r.source }}</td>
+      <td>{% if r.host %}<a href="{{ url_for('hunt', host=r.host) }}">{{ r.host }}</a>{% endif %}</td>
+      <td>{% if r.user %}<a href="{{ url_for('hunt', user=r.user) }}">{{ r.user }}</a>{% endif %}</td>
+      <td class="mono">{% if r.src_ip %}<a href="{{ url_for('hunt', q=r.src_ip) }}">{{ r.src_ip }}</a>{% endif %}</td>
+      <td><span class="tag">{{ r.action }}</span></td>
+      <td><code class="dim" style="word-break:break-all">{{ r.raw[:260] }}{{ '…' if r.raw|length > 260 }}</code></td></tr>
+    {% else %}<tr><td colspan="7" class="empty">No events match. Widen the time range or remove a filter.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

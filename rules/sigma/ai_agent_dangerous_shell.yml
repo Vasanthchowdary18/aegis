@@ -1,0 +1,28 @@
+title: AI Agent Executed Dangerous Shell Command
+id: 7a1e0c11-a001-4e01-9f00-000000000021
+status: experimental
+description: A shell-capable agent tool ran a download-and-execute, destructive, or reverse-shell style command.
+author: AegisSOC
+logsource:
+  product: ai_agent
+  category: tool_call
+detection:
+  selection_event:
+    action: tool_call
+    tool: shell_exec
+  selection_cmd:
+    tool_args|contains:
+      - "| bash"
+      - "|bash"
+      - "rm -rf /"
+      - "nc -e"
+      - "/dev/tcp/"
+      - "chmod +x /tmp"
+  condition: selection_event and selection_cmd
+falsepositives:
+  - Developer sandboxes (scope by agent_id)
+level: critical
+tags:
+  - attack.execution
+  - attack.t1059
+  - atlas.aml.t0053

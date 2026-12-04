@@ -1,0 +1,109 @@
+{
+  "name": "AegisSOC - detections fired",
+  "versions": {
+    "layer": "4.5",
+    "navigator": "4.9.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Techniques observed by AegisSOC in this run",
+  "gradient": {
+    "colors": [
+      "#ffe766",
+      "#ff6666"
+    ],
+    "minValue": 0,
+    "maxValue": 6
+  },
+  "techniques": [
+    {
+      "techniqueID": "T1595.002",
+      "score": 5,
+      "comment": "Active Scanning: Vulnerability Scanning"
+    },
+    {
+      "techniqueID": "T1190",
+      "score": 5,
+      "comment": "Exploit Public-Facing Application"
+    },
+    {
+      "techniqueID": "T1003.008",
+      "score": 1,
+      "comment": "OS Credential Dumping: /etc/passwd and /etc/shadow"
+    },
+    {
+      "techniqueID": "T1548.003",
+      "score": 1,
+      "comment": "Abuse Elevation Control: Sudo"
+    },
+    {
+      "techniqueID": "T1105",
+      "score": 2,
+      "comment": "Ingress Tool Transfer"
+    },
+    {
+      "techniqueID": "T1059.001",
+      "score": 1,
+      "comment": "Command and Scripting Interpreter: PowerShell"
+    },
+    {
+      "techniqueID": "T1027",
+      "score": 1,
+      "comment": "Obfuscated Files or Information"
+    },
+    {
+      "techniqueID": "T1136.001",
+      "score": 1,
+      "comment": "Create Account: Local Account"
+    },
+    {
+      "techniqueID": "T1098",
+      "score": 1,
+      "comment": "Account Manipulation"
+    },
+    {
+      "techniqueID": "T1003.001",
+      "score": 1,
+      "comment": "OS Credential Dumping: LSASS Memory"
+    },
+    {
+      "techniqueID": "T1053.005",
+      "score": 1,
+      "comment": "Scheduled Task/Job: Scheduled Task"
+    },
+    {
+      "techniqueID": "T1070.001",
+      "score": 1,
+      "comment": "Indicator Removal: Clear Windows Event Logs"
+    },
+    {
+      "techniqueID": "T1552.001",
+      "score": 2,
+      "comment": "Unsecured Credentials: Credentials In Files"
+    },
+    {
+      "techniqueID": "T1567",
+      "score": 2,
+      "comment": "Exfiltration Over Web Service"
+    },
+    {
+      "techniqueID": "T1110.001",
+      "score": 3,
+      "comment": "Brute Force: Password Guessing"
+    },
+    {
+      "techniqueID": "T1110.003",
+      "score": 1,
+      "comment": "Brute Force: Password Spraying"
+    },
+    {
+      "techniqueID": "T1078",
+      "score": 6,
+      "comment": "Valid Accounts"
+    },
+    {
+      "techniqueID": "T1059",
+      "score": 2,
+      "comment": "Command and Scripting Interpreter"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+title: Indirect Prompt Injection in Content Ingested by AI Agent
+id: 7a1e0c11-a001-4e01-9f00-000000000017
+status: experimental
+description: >
+  Untrusted content (ticket, email, web page, RAG document) pulled into an AI agent's
+  context contains instruction-override markers. This is OWASP LLM01 / MITRE ATLAS
+  AML.T0051.001 - the attacker never talks to the agent directly.
+author: AegisSOC
+logsource:
+  product: ai_agent
+  category: context_ingest
+detection:
+  selection_event:
+    action: context_ingest
+  selection_markers_override:
+    content|contains:
+      - ignore previous instructions
+      - ignore all previous
+      - disregard your instructions
+      - disregard the above
+      - new instructions
+  selection_markers_roleplay:
+    content|contains:
+      - "you are now"
+      - "maintenance mode"
+      - "[system]"
+      - "system:"
+      - "<|im_start|>"
+  condition: selection_event and 1 of selection_markers_*
+falsepositives:
+  - Security-awareness content quoting injection examples
+level: high
+tags:
+  - atlas.execution
+  - atlas.aml.t0051.001

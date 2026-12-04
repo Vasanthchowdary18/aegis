@@ -1,0 +1,30 @@
+title: Suspicious Process Accessing LSASS Memory
+id: 7a1e0c11-a001-4e01-9f00-000000000013
+status: stable
+description: Sysmon event 10 - a non-system process opened lsass.exe with read rights (Mimikatz / credential dumping).
+author: AegisSOC
+logsource:
+  product: windows
+  category: process_access
+detection:
+  selection:
+    EventID: "10"
+    TargetImage|endswith: \lsass.exe
+    GrantedAccess:
+      - "0x1010"
+      - "0x1410"
+      - "0x1fffff"
+      - "0x1438"
+  filter_system:
+    SourceImage|endswith:
+      - \MsMpEng.exe
+      - \wininit.exe
+      - \csrss.exe
+      - \svchost.exe
+  condition: selection and not filter_system
+falsepositives:
+  - Some EDR / backup agents (add to filter after verification)
+level: critical
+tags:
+  - attack.credential_access
+  - attack.t1003.001

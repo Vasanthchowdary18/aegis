@@ -1,0 +1,6 @@
+{
+  "helpdesk-bot": {
+    "quarantined_at": "2026-12-04T21:14:35",
+    "reason": "Tool-call divergence: helpdesk-bot used never-seen tool 'read_file'"
+  }
+}

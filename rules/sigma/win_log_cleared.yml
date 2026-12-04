@@ -1,0 +1,18 @@
+title: Windows Security Log Cleared
+id: 7a1e0c11-a001-4e01-9f00-000000000015
+status: stable
+description: Event 1102 - the audit log was cleared, a strong anti-forensics indicator.
+author: AegisSOC
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: "1102"
+  condition: selection
+falsepositives:
+  - Rare; documented maintenance only
+level: high
+tags:
+  - attack.defense_evasion
+  - attack.t1070.001

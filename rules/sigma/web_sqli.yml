@@ -1,0 +1,26 @@
+title: SQL Injection Attempt in URL
+id: 7a1e0c11-a001-4e01-9f00-000000000001
+status: stable
+description: Detects classic SQL injection payloads (tautologies, UNION-based, time-based) in requested URLs.
+author: AegisSOC
+logsource:
+  product: webserver
+  category: access
+detection:
+  selection:
+    url|contains:
+      - "' or '1'='1"
+      - "' or 1=1"
+      - "union select"
+      - "information_schema"
+      - "sleep("
+      - "benchmark("
+      - "xp_cmdshell"
+  condition: selection
+falsepositives:
+  - Security scanners run by the AppSec team
+  - Search boxes where users paste SQL snippets
+level: high
+tags:
+  - attack.initial_access
+  - attack.t1190

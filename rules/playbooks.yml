@@ -1,0 +1,28 @@
+# SOAR playbooks - evaluated against every scored alert (highest risk first).
+# Each action runs at most once per target. Default mode is dry-run.
+playbooks:
+  - name: contain_external_attacker
+    description: Block an external IP that produced a high-risk alert.
+    when:
+      min_risk: 65
+      external_src_ip: true
+    actions: [block_ip, notify]
+
+  - name: compromised_account
+    description: Lock the account and force a reset after brute-force success.
+    when:
+      rule_ids: [C-002]
+    actions: [disable_user, force_password_reset, notify]
+
+  - name: credential_dumping_on_endpoint
+    description: Network-isolate a host where LSASS was accessed.
+    when:
+      techniques: [T1003.001]
+    actions: [isolate_host, notify]
+
+  - name: ai_agent_hijack
+    description: Kill-switch for an AI agent under indirect prompt injection.
+    when:
+      min_risk: 65
+      technique_prefix: "AML."
+    actions: [quarantine_agent, revoke_agent_token, block_domain, notify]

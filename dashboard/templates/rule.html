@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}{{ r.title }}{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="{{ url_for('detections') }}">Detections</a> / {{ r.title }}</div>
+<div class="page-head"><div><h1>{{ r.title }}</h1><p>{{ r.description }}</p></div></div>
+<div class="grid g-2-1">
+  <div class="card">
+    <div class="card-h"><h2>Rule definition</h2><span class="sub mono">{{ r.path.replace('\\', '/').split('/')[-1] }}</span></div>
+    <div class="card-b"><pre class="raw" style="margin:0">{{ yaml_text }}</pre></div>
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="card"><div class="card-h"><h2>Details</h2></div>
+      <dl class="card-b kv">
+        <dt>Rule ID</dt><dd class="mono" style="word-break:break-all">{{ r.id }}</dd>
+        <dt>Severity</dt><dd>{{ ui.sev(r.level) }}</dd>
+        <dt>Log source</dt><dd>{{ sources.get(r.source, (r.source,))[0] }}</dd>
+        <dt>Condition</dt><dd class="mono">{{ r.condition }}</dd>
+        <dt>Techniques</dt><dd>{% for t in r.techniques %}{{ ui.tech(t, TECH) }} {{ TECH.get(t, ('',))[0] }}<br>{% endfor %}</dd>
+        <dt>False positives</dt><dd class="muted">{{ r.falsepositives|join('; ') or 'None documented' }}</dd>
+      </dl></div>
+  </div>
+</div>
+<div class="card mt">
+  <div class="card-h"><h2>Alerts from this rule</h2><span class="sub">{{ rows|length }} in the current run</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Time</th><th>Priority</th><th>Alert</th><th>Entities</th><th>Case</th></tr></thead>
+    <tbody>{% for a in rows %}<tr class="clickable" data-href="{{ url_for('case', cid=a.case_id) }}#timeline">
+      <td class="mono muted nowrap">{{ a.ts.replace('T',' ') }}</td><td>{{ ui.pri(a.priority) }}</td><td>{{ a.title }}</td>
+      <td>{% for k, v in a.entities.items() %}<span class="tag">{{ k }}={{ v }}</span>{% endfor %}</td>
+      <td><a href="{{ url_for('case', cid=a.case_id) }}">{{ ui.case_id(a.case_id) }}</a></td></tr>
+    {% else %}<tr><td colspan="5" class="empty">This rule did not fire on the current data.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

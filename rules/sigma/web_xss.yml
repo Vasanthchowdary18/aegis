@@ -1,0 +1,23 @@
+title: Cross-Site Scripting (XSS) Payload in URL
+id: 7a1e0c11-a001-4e01-9f00-000000000003
+status: stable
+description: Detects reflected XSS probes such as script tags and inline event handlers.
+author: AegisSOC
+logsource:
+  product: webserver
+  category: access
+detection:
+  selection:
+    url|contains:
+      - "<script"
+      - "onerror="
+      - "onload="
+      - "javascript:"
+      - "document.cookie"
+  condition: selection
+falsepositives:
+  - Legitimate rich-text content passed in query strings
+level: medium
+tags:
+  - attack.initial_access
+  - attack.t1190

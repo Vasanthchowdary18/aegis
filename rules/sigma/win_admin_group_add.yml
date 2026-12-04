@@ -1,0 +1,23 @@
+title: Member Added to Administrators Group
+id: 7a1e0c11-a001-4e01-9f00-000000000012
+status: stable
+description: Security event 4732 where the target group is a privileged group.
+author: AegisSOC
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: "4732"
+    TargetUserName|contains:
+      - Administrators
+      - Domain Admins
+      - Remote Desktop Users
+  condition: selection
+falsepositives:
+  - Approved privilege changes
+level: high
+tags:
+  - attack.persistence
+  - attack.privilege_escalation
+  - attack.t1098

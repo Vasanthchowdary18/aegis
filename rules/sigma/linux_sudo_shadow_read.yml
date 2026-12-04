@@ -1,0 +1,23 @@
+title: Password Hash File Accessed via sudo
+id: 7a1e0c11-a001-4e01-9f00-000000000007
+status: stable
+description: Reading /etc/shadow via sudo is typical credential harvesting before offline cracking.
+author: AegisSOC
+logsource:
+  product: linux
+  service: sudo
+detection:
+  selection:
+    action: sudo_command
+    command_line|contains:
+      - /etc/shadow
+      - /etc/gshadow
+  condition: selection
+falsepositives:
+  - Admin auditing password policies
+level: high
+tags:
+  - attack.credential_access
+  - attack.privilege_escalation
+  - attack.t1003.008
+  - attack.t1548.003

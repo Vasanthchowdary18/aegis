@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% import "_ui.html" as ui %}{% block title %}Cases{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>Cases</h1><p>Incidents built by grouping related alerts on shared IP, user and agent session.</p></div>
+</div>
+<div class="card">
+  <div class="filters">
+    <div class="seg">{% for v, label in [('open','Open'),('mine','Assigned to me'),('closed','Closed'),('all','All')] %}
+      <a href="{{ url_for('cases', view=v, priority=prio) }}" class="{{ 'on' if view == v }}">{{ label }}</a>{% endfor %}</div>
+    <div class="seg"><a href="{{ url_for('cases', view=view) }}" class="{{ 'on' if not prio }}">Any priority</a>
+      {% for p in ['P1','P2','P3','P4'] %}<a href="{{ url_for('cases', view=view, priority=p) }}" class="{{ 'on' if prio == p }}">{{ p }} <span class="dim">{{ counts.get(p, 0) }}</span></a>{% endfor %}</div>
+    <input data-filter="#case-table" data-count="#case-count" placeholder="Filter by title, entity, technique…" style="margin-left:auto;width:280px">
+    <span class="muted"><b id="case-count">{{ rows|length }}</b> cases</span>
+  </div>
+  <div class="table-wrap"><table id="case-table">
+    <thead><tr><th data-sort="text">Priority</th><th data-sort="num">Risk</th><th data-sort="text">Case</th>
+      <th>Key entities</th><th data-sort="num">Alerts</th><th data-sort="text">Status</th><th data-sort="text">Owner</th><th data-sort="text">First seen</th></tr></thead>
+    <tbody>{% for c in rows %}
+      <tr class="clickable" data-href="{{ url_for('case', cid=c.id) }}">
+        <td data-v="{{ c.priority }}">{{ ui.pri(c.priority) }}</td>
+        <td class="num" data-v="{{ c.risk }}"><b>{{ c.risk }}</b></td>
+        <td class="title"><a href="{{ url_for('case', cid=c.id) }}">{{ ui.case_id(c.id) }}</a> · {{ c.title }}
+          <span class="sub">{% for t in c.techniques[:5] %}{{ ui.tech(t, TECH) }}{% endfor %}{% if c.techniques|length > 5 %}<span class="dim">+{{ c.techniques|length - 5 }}</span>{% endif %}</span></td>
+        <td>{% for k in ['src_ip','user','host'] %}{% if c.entities.get(k) %}<div class="mono dim" style="font-size:11.5px">{{ k }}: {{ c.entities[k][:2]|join(', ') }}{% if c.entities[k]|length > 2 %} +{{ c.entities[k]|length - 2 }}{% endif %}</div>{% endif %}{% endfor %}</td>
+        <td class="num">{{ c.alert_count }}</td>
+        <td>{{ ui.status(c.status) }}</td>
+        <td class="muted">{{ c.assignee or 'Unassigned' }}</td>
+        <td class="muted nowrap mono" data-v="{{ c.first_seen }}">{{ c.first_seen[5:16].replace('T', ' ') }}</td>
+      </tr>
+    {% else %}<tr><td colspan="8" class="empty">No cases match this view.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}
